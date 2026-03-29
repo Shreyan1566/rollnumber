@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSBIE Audit — Authentication Research Tool</title>
+    <meta name="description" content="Security research tool demonstrating authentication vulnerabilities on the TSBIE student portal.">
+    <meta name="theme-color" content="#050a0f">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Authorization Gate -->
+    <div class="gate" id="gate">
+        <div class="gate-panel">
+            <div class="gate-header">
+                <div class="gate-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div>
+                    <div class="gate-sys">SYS::AUTH_GATE</div>
+                    <h2 class="gate-title">Authorization Required</h2>
+                </div>
+            </div>
+
+            <div class="gate-body">
+                <p class="gate-lead">This tool performs automated credential testing against the TSBIE student portal to demonstrate authentication weaknesses. Access is restricted to authorized parties only.</p>
+
+                <div class="gate-rules">
+                    <div class="gate-rules-header">PERMITTED USE CASES</div>
+                    <div class="gate-rule gate-rule-ok">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        Students recovering their own hall ticket credentials
+                    </div>
+                    <div class="gate-rule gate-rule-ok">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        Security researchers conducting authorized audits
+                    </div>
+                    <div class="gate-rule gate-rule-ok">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                        Educators demonstrating real-world vulnerabilities
+                    </div>
+                    <div class="gate-rule gate-rule-bad">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        Unauthorized access to third-party records is prohibited
+                    </div>
+                </div>
+
+                <div class="gate-notice">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Misuse may violate the IT Act, 2000 (India) and applicable cybercrime laws.
+                </div>
+            </div>
+
+            <label class="gate-check">
+                <input type="checkbox" id="gateConsent">
+                <div class="check-box">
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <span>I confirm I am authorized to use this tool and accept responsibility for my actions</span>
+            </label>
+
+            <button class="gate-btn" id="gateAccept" disabled>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                Unlock Access
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app" id="app" style="display:none;">
+
+        <!-- Top bar -->
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="topbar-brand">
+                    <div class="brand-dot"></div>
+                    <span class="brand-name">TSBIE_AUDIT</span>
+                    <span class="brand-ver">v2.0</span>
+                </div>
+                <div class="topbar-right">
+                    <div class="sys-status" id="sysStatus">
+                        <span class="sys-status-dot"></span>
+                        <span id="sysStatusText">IDLE</span>
+                    </div>
+                    <a href="https://tgbieht.cgg.gov.in/SecondYrHallTickets.do" target="_blank" rel="noopener" class="topbar-link">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        VM Instance
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- Hero -->
+            <section class="hero-section">
+                <div class="hero-tags">
+                    <span class="tag tag-red">CVE: DOB_ENUM</span>
+                    <span class="tag tag-yellow">PoC Active</span>
+                    <span class="tag tag-blue">Research Mode</span>
+                </div>
+                <h1 class="hero-h">TSBIE Portal<br><span class="hero-accent">Auth Bypass PoC</span></h1>
+                <p class="hero-desc">Demonstrating how the absence of rate-limiting, CAPTCHA, and multi-factor authentication on public student portals enables systematic credential enumeration via date-of-birth brute force.</p>
+
+                <div class="metrics-row">
+                    <div class="metric">
+                        <div class="metric-val">0</div>
+                        <div class="metric-label">Rate Limits</div>
+                    </div>
+                    <div class="metric-sep"></div>
+                    <div class="metric">
+                        <div class="metric-val">0</div>
+                        <div class="metric-label">CAPTCHAs</div>
+                    </div>
+                    <div class="metric-sep"></div>
+                    <div class="metric">
+                        <div class="metric-val">~5m</div>
+                        <div class="metric-label">Full Enum</div>
+                    </div>
+                    <div class="metric-sep"></div>
+                    <div class="metric">
+                        <div class="metric-val">1</div>
+                        <div class="metric-label">Auth Factor</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vuln Cards -->
+            <section class="vuln-grid">
+                <div class="vc vc-red">
+                    <div class="vc-label">CRITICAL</div>
+                    <h3>No Rate Limiting</h3>
+                    <p>Unlimited automated requests accepted with zero throttling or lockout.</p>
+                </div>
+                <div class="vc vc-orange">
+                    <div class="vc-label">HIGH</div>
+                    <h3>DOB Enumeration</h3>
+                    <p>Single-factor DOB authentication — low entropy, trivially brute-forced.</p>
+                </div>
+                <div class="vc vc-yellow">
+                    <div class="vc-label">HIGH</div>
+                    <h3>PII Exposure</h3>
+                    <p>Name, photo, college, exam center exposed without proper authentication.</p>
+                </div>
+                <div class="vc vc-green">
+                    <div class="vc-label">FIX</div>
+                    <h3>Remediation</h3>
+                    <p>CAPTCHA + rate limiting + OTP verification fully mitigates this vector.</p>
+                </div>
+            </section>
+
+            <!-- Scanner -->
+            <section class="scanner">
+                <div class="panel-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    AUDIT_CONSOLE
+                </div>
+                <div class="scanner-panel" id="scannerPanel">
+                    <div class="scanner-panel-head">
+                        <div>
+                            <h2>Launch Audit</h2>
+                            <p>Configure enumeration parameters</p>
+                        </div>
+                        <span class="badge-auto">
+                            <span class="badge-dot"></span>
+                            Automated
+                        </span>
+                    </div>
+
+                    <form id="scanForm" autocomplete="off">
+                        <div class="field">
+                            <label for="roll">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                Roll Number
+                            </label>
+                            <input type="text" id="roll" placeholder="e.g. 2660208777" required spellcheck="false" maxlength="15" inputmode="numeric">
+                            <span class="field-hint">10-digit TSBIE roll number</span>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="startDate">Date Range — From</label>
+                                <input type="date" id="startDate" value="2008-01-01" required>
+                            </div>
+                            <div class="field">
+                                <label for="endDate">To</label>
+                                <input type="date" id="endDate" value="2009-12-31" required>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="delay">
+                                Request Interval
+                                <span class="delay-display" id="delayValue">100ms</span>
+                            </label>
+                            <input type="range" id="delay" min="0" max="5000" value="100" step="50">
+                            <div class="range-ends">
+                                <span>0ms — max speed</span>
+                                <span>5000ms — slow</span>
+                            </div>
+                        </div>
+
+                        <div class="field-actions">
+                            <button type="submit" id="startBtn" class="btn-launch">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Launch Scan
+                            </button>
+                            <button type="button" id="cancelBtn" class="btn-abort" disabled>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                                Abort
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Progress -->
+            <section id="progressSection" class="hidden">
+                <div class="panel-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    AUDIT_PROGRESS
+                </div>
+                <div class="prog-panel">
+                    <div class="prog-top-row">
+                        <div class="prog-running-label">
+                            <span class="pulse-dot"></span>
+                            <span>Audit Running</span>
+                        </div>
+                        <span class="status-chip" id="scanStatus">Connecting</span>
+                    </div>
+
+                    <div class="prog-metrics">
+                        <div class="pm">
+                            <div class="pm-val" id="attemptCount">0</div>
+                            <div class="pm-key">Requests</div>
+                        </div>
+                        <div class="pm">
+                            <div class="pm-val" id="progressPercent">0%</div>
+                            <div class="pm-key">Coverage</div>
+                        </div>
+                        <div class="pm">
+                            <div class="pm-val" id="currentDob">—</div>
+                            <div class="pm-key">Testing DOB</div>
+                        </div>
+                        <div class="pm">
+                            <div class="pm-val" id="elapsedTime">0s</div>
+                            <div class="pm-key">Elapsed</div>
+                        </div>
+                    </div>
+
+                    <div class="prog-bar-wrap">
+                        <div class="prog-bar" id="progressBar"></div>
+                    </div>
+
+                    <!-- Terminal Log -->
+                    <div class="terminal">
+                        <div class="terminal-bar">
+                            <div class="terminal-dots">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <span class="terminal-title">audit.log</span>
+                            <span class="terminal-count" id="logCount">0 entries</span>
+                        </div>
+                        <div class="terminal-body" id="terminalBody">
+                            <div class="tl tl-dim">// Waiting for audit to begin...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Result -->
+            <section id="resultSection" class="hidden">
+                <div class="panel-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    MATCH_FOUND
+                </div>
+                <div class="result-panel">
+                    <div class="result-head">
+                        <div class="result-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <div>
+                            <h2>Record Located</h2>
+                            <p>Hall ticket successfully recovered from TSBIE portal</p>
+                        </div>
+                    </div>
+
+                    <div class="result-data-grid">
+                        <div class="rd"><span class="rd-key">ROLL_NO</span><strong id="resultRoll">—</strong></div>
+                        <div class="rd"><span class="rd-key">DOB</span><strong id="resultDob">—</strong></div>
+                        <div class="rd"><span class="rd-key">ATTEMPTS</span><strong id="resultAttempts">—</strong></div>
+                        <div class="rd"><span class="rd-key">DURATION</span><strong id="resultTime">—</strong></div>
+                    </div>
+
+                    <div class="result-actions">
+                        <button id="downloadBtn" class="btn-launch">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            Download Hall Ticket
+                        </button>
+                        <button id="viewBtn" class="btn-ghost-action">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            Preview
+                        </button>
+                        <button id="newScanBtn" class="btn-ghost-action">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            New Scan
+                        </button>
+                    </div>
+                    <div id="hallTicketPreview" class="preview-frame"></div>
+                </div>
+            </section>
+
+            <!-- Methodology -->
+            <section class="info-block">
+                <div class="panel-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    METHODOLOGY
+                </div>
+                <h2 class="info-h">How It Works</h2>
+                <div class="steps-list">
+                    <div class="step">
+                        <div class="step-num">01</div>
+                        <div class="step-body">
+                            <h4>Identify Target</h4>
+                            <p>Provide the 10-digit TSBIE roll number for the record to be audited.</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">02</div>
+                        <div class="step-body">
+                            <h4>Define Enumeration Range</h4>
+                            <p>Set the DOB range. 2008–2009 covers most current Inter students.</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">03</div>
+                        <div class="step-body">
+                            <h4>Execute Automated Test</h4>
+                            <p>Tool submits requests with 0ms delay — demonstrating zero server-side throttling.</p>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">04</div>
+                        <div class="step-body">
+                            <h4>Retrieve Record</h4>
+                            <p>On match, full hall ticket is returned — confirming the vulnerability is exploitable.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vuln Table -->
+            <section class="info-block">
+                <div class="panel-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    SECURITY_ASSESSMENT
+                </div>
+                <h2 class="info-h">Vulnerability Details</h2>
+                <div class="vtable">
+                    <div class="vrow vrow-head">
+                        <span>Control</span>
+                        <span>Current State</span>
+                        <span>Recommended</span>
+                    </div>
+                    <div class="vrow"><span>Rate Limiting</span><span class="bad">✗ None</span><span class="good">≤ 5 req/min</span></div>
+                    <div class="vrow"><span>CAPTCHA</span><span class="bad">✗ Absent</span><span class="good">reCAPTCHA v3</span></div>
+                    <div class="vrow"><span>Account Lockout</span><span class="bad">✗ Not implemented</span><span class="good">After 5 failures</span></div>
+                    <div class="vrow"><span>OTP Verification</span><span class="bad">✗ Not required</span><span class="good">SMS / Email OTP</span></div>
+                    <div class="vrow"><span>Auth Factors</span><span class="bad">✗ DOB only</span><span class="good">Multi-factor</span></div>
+                </div>
+            </section>
+
+            <!-- FAQ -->
+            <section class="info-block">
+                <div class="panel-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    FAQ
+                </div>
+                <h2 class="info-h">Research Notes</h2>
+                <div class="faq-block">
+                    <details class="faq-item">
+                        <summary>What data is exposed?</summary>
+                        <p>Full name, father's and mother's name, date of birth, photograph, signature, college name, exam center, subjects and examination schedule.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>How fast can enumeration complete?</summary>
+                        <p>With 0ms interval, a full year completes in approximately 5–6 minutes — demonstrating the severity of missing rate-limit controls.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Does the portal detect or block automated requests?</summary>
+                        <p>No. As of the time of this research, the TSBIE portal has no rate limiting, CAPTCHA, or request throttling in place.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>What is the recommended remediation?</summary>
+                        <p>Server-side rate limiting (5 req/min per IP), CAPTCHA on the form, and OTP-based secondary verification tied to a registered mobile number.</p>
+                    </details>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="foot">
+            <div class="foot-inner">
+                <div class="foot-brand">TSBIE_AUDIT · Security Research Tool</div>
+                <p>For authorized security research and data recovery only. Misuse is strictly prohibited.</p>
+                <div class="foot-credits">
+                    <span>Built by <a href="https://github.com/shreyan1566" target="_blank" rel="noopener">shreyan1566</a></span>
+                    <span class="foot-credit-sep">·</span>
+                    <span>Core by <a href="https://github.com/codewithriza" target="_blank" rel="noopener">codewithriza</a></span>
+                </div>
+                <div class="foot-tags">
+                    <span>PoC</span>
+                    <span>Node.js ≥ 18</span>
+                    <span>Open Source</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
